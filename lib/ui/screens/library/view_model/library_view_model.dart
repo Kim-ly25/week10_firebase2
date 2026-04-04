@@ -74,4 +74,26 @@ class LibraryViewModel extends ChangeNotifier {
 
   void start(Song song) => playerState.start(song);
   void stop(Song song) => playerState.stop();
+
+  Future<void> likeSong(String songId) async {
+    if (data.data == null) return;
+
+    final List<LibraryItemData> items = List.from(data.data!);
+    final int index = items.indexWhere((item) => item.song.id == songId);
+    if (index == -1) return;
+
+    try {
+      final Song likedSong = await songRepository.likeSong(songId);
+      items[index] = LibraryItemData(
+        song: likedSong,
+        artist: items[index].artist,
+      );
+      data = AsyncValue.success(items);
+      notifyListeners();
+
+    } catch (e) {
+      data = AsyncValue.error(e);
+      notifyListeners();
+    }
+  }
 }

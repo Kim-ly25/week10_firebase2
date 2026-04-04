@@ -33,4 +33,33 @@ class SongRepositoryFirebase extends SongRepository {
 
   @override
   Future<Song?> fetchSongById(String id) async {}
+
+  @override
+  Future<Song> likeSong(String id) async {
+    final Uri songUri = Uri.https(
+      'week8-practise-default-rtdb.asia-southeast1.firebasedatabase.app',
+      '/songs/$id.json',
+    );
+
+    final http.Response response = await http.get(songUri);
+    if(response.statusCode == 200){
+      final Map<String, dynamic> songData = json.decode(response.body);
+
+      final currentLikes = songData[SongDto.likesKey] ?? 0;
+      songData[SongDto.likesKey] = currentLikes + 1;
+      
+      //Update Firebase new likes count
+      final http.Response updateLike = await http.patch(
+        songUri,
+        body: json.encode({SongDto.likesKey : songData[SongDto.likesKey]}),
+      );
+      if(updateLike.statusCode == 200){
+        return SongDto.fromJson(id, songData);
+      }else{
+        throw Exception('Failed to update like');
+      }
+    }else{
+      throw Exception('Failed fetch song');
+    }
+  }
 }
