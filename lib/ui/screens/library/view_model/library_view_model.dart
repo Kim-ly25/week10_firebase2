@@ -36,17 +36,23 @@ class LibraryViewModel extends ChangeNotifier {
     fetchSong();
   }
 
-  void fetchSong() async {
+  fetchSong({bool forceFetch = false}) async {
+    if (!forceFetch && data.state == AsyncValueState.success) return;
+    
     // 1- Loading state
     data = AsyncValue.loading();
     notifyListeners();
 
     try {
       // 1- Fetch songs
-      List<Song> songs = await songRepository.fetchSongs();
+      List<Song> songs = await songRepository.fetchSongs(
+        forceFetch: forceFetch,
+      );
 
       // 2- Fethc artist
-      List<Artist> artists = await artistRepository.fetchArtists();
+      List<Artist> artists = await artistRepository.fetchArtists(
+        forceFetch: forceFetch,
+      );
 
       // 3- Create the mapping artistid-> artist
       Map<String, Artist> mapArtist = {};
@@ -70,11 +76,6 @@ class LibraryViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool isSongPlaying(Song song) => playerState.currentSong == song;
-
-  void start(Song song) => playerState.start(song);
-  void stop(Song song) => playerState.stop();
-
   Future<void> likeSong(String songId) async {
     if (data.data == null) return;
 
@@ -95,5 +96,17 @@ class LibraryViewModel extends ChangeNotifier {
       data = AsyncValue.error(e);
       notifyListeners();
     }
+  }
+
+  void start(Song song) {
+    playerState.start(song);
+  }
+
+  bool isSongPlaying(Song song) {
+    return playerState.currentSong?.id == song.id;
+  }
+
+   Future<void> refresh() async {
+    await fetchSong(forceFetch: true);
   }
 }

@@ -11,23 +11,33 @@ class SongRepositoryFirebase extends SongRepository {
     'week8-practise-default-rtdb.asia-southeast1.firebasedatabase.app',
     '/songs.json',
   );
+  List<Song>? _cachedSongs;
 
   @override
-  Future<List<Song>> fetchSongs() async {
+  Future<List<Song>> fetchSongs({bool forceFetch = false}) async {
+    //Return cache if available and not force fetch
+    if(_cachedSongs != null && !forceFetch){
+      return _cachedSongs!;
+    }
+
+    //Otherwise fetch from API
     final http.Response response = await http.get(songsUri);
 
     if (response.statusCode == 200) {
       // 1 - Send the retrieved list of songs
-      Map<String, dynamic> songJson = json.decode(response.body);
+      Map<String, dynamic> artistJson = json.decode(response.body);
 
       List<Song> result = [];
-      for (final entry in songJson.entries) {
+      for (final entry in artistJson.entries) {
         result.add(SongDto.fromJson(entry.key, entry.value));
       }
-      return result;
+
+      // store in cache
+      _cachedSongs = result;
+      return _cachedSongs!;
     } else {
       // 2- Throw expcetion if any issue
-      throw Exception('Failed to load posts');
+      throw Exception('Failed to load artists');
     }
   }
 
